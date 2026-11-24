@@ -316,7 +316,10 @@ fn draw_unknown(b: &mut Builder, ctx: &Ctx, e: &Entity, u: &cadcraft_doc::Unknow
     if !u.graphics.is_empty() {
         proxy(b, ctx, e, u, own);
     } else if let Some(q) = cadcraft_doc::ole_frame(&u.tags) {
+        // An OLE object draws its frame, from its two corner points, and the picture its
+        // presentation stream holds, fitted to the frame.
         b.polyline(ctx, rgb, lw, &q);
+        crate::ole::draw(b, ctx, &u.tags, &q, lw);
     }
 }
 
