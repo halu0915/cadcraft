@@ -931,6 +931,7 @@ dependencies = [
  "cadcraft-fonts",
  "cadcraft-geom",
  "craft-image-codecs",
+ "encoding_rs",
  "lyon_tessellation",
  "rayon",
  "serde_json",

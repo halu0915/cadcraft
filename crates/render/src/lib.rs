@@ -15,6 +15,7 @@ mod linetype;
 mod linetype_text;
 mod loops;
 mod mline;
+mod ole;
 mod outline;
 pub mod paper;
 pub mod pen;
@@ -34,6 +35,7 @@ use pen::Pen;
 pub use dim::{ArrowGeom, Arrowhead, DimGeometry, DimText, LineRole, arrowhead, dimension_geometry, dimension_geometry_with, format_linear_value};
 pub use fill::triangulate_evenodd;
 pub use hatch::{fill_loop_indices as hatch_fill_loop_indices, fill_loops as hatch_fill_loops, pattern_swatch, probe as hatch_loop_probe};
+pub use ole::ole_picture_drawn;
 pub use paper::{PAPER_SIZES, PaperSize, Sheet, paper_size, sheet};
 pub use tolerance::{gdt_points, tolerance_in};
 
