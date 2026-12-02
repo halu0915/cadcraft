@@ -170,7 +170,7 @@ fn frame_tags(data: &[u8]) -> Vec<RawTag> {
 
 fn drawing(tags: Vec<RawTag>) -> Drawing {
     let mut d = Drawing::new_imperial();
-    d.add(&Space::Model, Common::default(), EntityKind::Unknown(Unknown { dxf_type: "OLE2FRAME".into(), tags })).ok();
+    d.add(&Space::Model, Common::default(), EntityKind::Unknown(Unknown { dxf_type: "OLE2FRAME".into(), tags, graphics: Vec::new() })).ok();
     d
 }
 
