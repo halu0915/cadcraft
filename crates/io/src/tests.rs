@@ -5454,3 +5454,36 @@ fn a_layer_state_saved_before_masks_restores_everything() {
     let got: Vec<(&str, u32, &str, &str)> = states.iter().map(|s| (s.name.as_str(), s.mask, s.current.as_str(), s.description.as_str())).collect();
     assert_eq!(got, [("S", LayerState::ALL, "", "")]);
 }
+
+/// A loop read with the Textbox flag (8) is written without it (AutoCAD's AUDIT reports such a
+/// hatch, "has 0 lines displayed"); Derived (4) and Outermost (16) stay.
+#[test]
+fn hatch_loop_textbox_flag_is_not_written() {
+    let mut d = Drawing::new_metric();
+    let square = vec![
+        PolyVertex::new(Vec2::ZERO),
+        PolyVertex::new(Vec2::new(4.0, 0.0)),
+        PolyVertex::new(Vec2::new(4.0, 4.0)),
+        PolyVertex::new(Vec2::new(0.0, 4.0)),
+    ];
+    let h = Hatch {
+        pattern: "ANSI31".into(),
+        solid: false,
+        loops: vec![HatchLoop { vertices: square, outer: true, boundary_flags: Some(1 | 2 | 4 | 8 | 16), sources: Vec::new() }],
+        scale: 1.0,
+        angle: 0.0,
+        associative: false,
+        style: 0,
+        elevation: 0.0,
+        gradient: None,
+        origin: Vec2::ZERO,
+        background: None,
+        pattern_lines: Vec::new(),
+    };
+    d.add(&Space::Model, Common::default(), EntityKind::Hatch(h)).unwrap();
+    let text = write_dxf(&d);
+    let lines: Vec<&str> = text.lines().map(str::trim).collect();
+    let flags: Vec<i64> = lines.windows(2).filter(|w| w[0] == "92").filter_map(|w| w[1].parse().ok()).collect();
+    // The first group 92 in the file is the hatch loop's (a later one belongs to another object).
+    assert_eq!(flags.first(), Some(&(1 | 2 | 4 | 16)));
+}
