@@ -622,7 +622,15 @@ fn sheet(d: &Drawing, space: &Space, o: &PdfOptions, links_to: &[(Handle, String
     let mut list = list;
     cadcraft_render::pen::apply(&mut list, map.s * unit_mm);
     let media = sheet.size * k;
-    let clip_pt = if placed { Bounds2::new(sheet.printable.min * k, sheet.printable.max * k) } else { Bounds2::new(Vec2::ZERO, media) };
+    let mut clip_pt = if placed { Bounds2::new(sheet.printable.min * k, sheet.printable.max * k) } else { Bounds2::new(Vec2::ZERO, media) };
+    // A window plot shows only the window: clip to it (mapped to points) within the printable area,
+    // so drawing beyond the window does not spill into the slack when its aspect differs from the page.
+    if let Some(w) = window {
+        let a = map.pt(w.min);
+        let b = map.pt(w.max);
+        let wb = Bounds2::new(a.min(b), a.max(b));
+        clip_pt = Bounds2 { min: clip_pt.min.max(wb.min), max: clip_pt.max.min(wb.max) };
+    }
     // The layers drawn on, in order of first use.
     let mut layers: Vec<u32> = Vec::new();
     if o.layers {
