@@ -599,9 +599,14 @@ fn sheet(d: &Drawing, space: &Space, o: &PdfOptions, links_to: &[(Handle, String
     let est = plot_scale(&window.unwrap_or_else(|| d.extents(space)), &sheet, fit, o.scale);
     let tol = 0.05 / unit_mm / est.max(1e-300);
     let tolerance = if tol.is_finite() && tol > 0.0 { tol } else { ropts.tolerance };
+    // Minimum dash on paper (mm, `CADCRAFT_PDF_MIN_DASH_MM`, default 0 = full detail): dashes
+    // shorter than this plot as continuous lines, as AutoCAD does below the plotter's resolution.
+    let min_mm: f64 = std::env::var("CADCRAFT_PDF_MIN_DASH_MM").ok().and_then(|v| v.parse().ok()).unwrap_or(0.0);
+    let md = min_mm / unit_mm / est.max(1e-300);
+    let min_dash = if min_mm > 0.0 && md.is_finite() { md } else { 0.0 };
     // Relative point sizes follow the plotted window (else the extents).
     let view_height = window.map(|w| w.height()).unwrap_or(0.0);
-    let list = cadcraft_render::build_plot(d, space, &cadcraft_render::Options { tolerance, view_height, ..ropts });
+    let list = cadcraft_render::build_plot(d, space, &cadcraft_render::Options { tolerance, view_height, min_dash, ..ropts });
     let b = window.unwrap_or(list.bounds);
     let s = plot_scale(&b, &sheet, fit, o.scale);
     // A layout plotted over a window is placed like model space: the window on the printable area.
@@ -932,7 +937,13 @@ fn polyline(s: &mut Surface<'_>, batch: &mut Option<(StrokeStyle, PathBuilder)>,
     }
     // With a vertex out of range, keep the pieces inside the plot area, widened so
     // a wide stroke just outside it still shows its edge.
-    let runs = if pts.iter().all(|q| coord(*q).is_some()) { vec![pts] } else { clip::clip_polyline(&pts, &p.clip_pt.expand(m.w + 1.0)) };
+    // Content wholly outside the plot area (other frames in the same layout) is left out:
+    // a plotter never sees it and it only bloats the file.
+    let area = p.clip_pt.expand(m.w + 1.0);
+    if !cadcraft_geom::Bounds2::from_points(pts.iter().copied()).intersects(&area) {
+        return;
+    }
+    let runs = if pts.iter().all(|q| coord(*q).is_some() && area.contains(*q)) { vec![pts] } else { clip::clip_polyline(&pts, &area) };
     let style = StrokeStyle { rgb: m.rgb, width: m.w as f32, transparency: m.t };
     if m.t > 0 || batch.as_ref().is_some_and(|(b, _)| *b != style) {
         flush(s, batch);
@@ -986,7 +997,10 @@ fn stroke_run(s: &mut Surface<'_>, batch: &mut Option<(StrokeStyle, PathBuilder)
 fn fill_tris(s: &mut Surface<'_>, p: &SheetPage, raw: &[Vec2], rgb: Rgb, t: u8) {
     let mapped: Vec<Vec2> = raw.iter().map(|q| p.map.pt(*q)).collect();
     // With a vertex out of range, keep the parts inside the plot area.
-    let tris = if mapped.iter().all(|q| coord(*q).is_some()) { mapped } else { clip::clip_triangles(&mapped, &p.clip_pt) };
+    if !cadcraft_geom::Bounds2::from_points(mapped.iter().copied()).intersects(&p.clip_pt) {
+        return;
+    }
+    let tris = if mapped.iter().all(|q| coord(*q).is_some() && p.clip_pt.contains(*q)) { mapped } else { clip::clip_triangles(&mapped, &p.clip_pt) };
     let mut pb = PathBuilder::new();
     for tri in tris.as_chunks::<3>().0 {
         let Some(v) = tri.iter().map(|q| coord(*q)).collect::<Option<Vec<_>>>() else { continue };
