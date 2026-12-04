@@ -29,7 +29,9 @@ pub(super) fn draw(b: &mut Builder, ctx: &Ctx, e: &Entity, h: &Hatch, rgb: Ink, 
     // Level of detail: a pixel in the hatch's own units, along its most stretched axis (so lines
     // that show apart in any direction are never merged); 0 = full detail.
     let stretch = max_scale(&ctx.xf);
-    let px = if stretch > 1e-12 { b.opts.min_dash / 2.0 / stretch } else { 0.0 };
+    // When plotting, the minimum dash is a plotter-resolution rule for dashed lines only: a dense
+    // pattern hatch keeps its lines (and its plot-style colour) instead of becoming a solid fill.
+    let px = if stretch > 1e-12 && !b.plotting { b.opts.min_dash / 2.0 / stretch } else { 0.0 };
     let dense = b.opts.fill && reads_solid(ctx.d, h, px);
     if h.solid || h.pattern.eq_ignore_ascii_case("SOLID") || h.gradient.is_some() || dense {
         if b.opts.fill {
