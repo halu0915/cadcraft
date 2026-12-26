@@ -758,9 +758,11 @@ fn write_hatch_entity(w: &mut W, d: &Drawing, e: &Entity, owner: &str, paper: bo
         let pixel_size = h.pixel_size.filter(|size| size.is_finite() && *size > 0.0);
         let keep_derived = pixel_size.is_some() && h.loops.iter().any(|l| l.boundary_flags.unwrap_or(0) & 4 != 0);
         for l in &h.loops {
-            // Polyline (2), External (1) from `outer`, and Textbox (8) and Outermost (16) as read.
+            // Polyline (2), External (1) from `outer`, and Outermost (16) as read. Textbox (8) is not
+            // written: a loop that keeps it without its text makes AutoCAD's AUDIT report the hatch
+            // ("has 0 lines displayed"), and the loop is a hole just the same without it.
             let derived = if keep_derived { l.boundary_flags.unwrap_or(0) & 4 } else { 0 };
-            w.i(92, 2 | i64::from(l.outer) | (l.boundary_flags.unwrap_or(0) & (8 | 16)) | derived);
+            w.i(92, 2 | i64::from(l.outer) | (l.boundary_flags.unwrap_or(0) & 16) | derived);
             let has_bulge = l.vertices.iter().any(|v| v.bulge != 0.0);
             w.i(72, i64::from(has_bulge));
             w.i(73, 1);

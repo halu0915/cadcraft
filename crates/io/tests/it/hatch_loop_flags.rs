@@ -59,14 +59,22 @@ fn flags_written(drawing: &Drawing) -> Vec<i64> {
 }
 
 /// The group 92 of a path read with `flags`, as saved when the hatch has no pixel size: Polyline
-/// set, and Derived cleared (#3664).
+/// set, Derived cleared (#3664), and Textbox (8) left out.
 fn saved(flags: i64) -> i64 {
-    (flags | 2) & !4
+    (flags | 2) & !(4 | 8)
 }
 
 /// The same path when the hatch's pixel size is kept: Derived stays (#3972).
 fn saved_with_size(flags: i64) -> i64 {
-    flags | 2
+    (flags | 2) & !8
+}
+
+/// A loop read with the Textbox flag (8) is written without it: AutoCAD's AUDIT reports such a
+/// pattern hatch ("has 0 lines displayed"). External, Polyline and Outermost stay.
+#[test]
+fn a_textbox_flag_is_not_written() {
+    let drawing = read_dxf(logo([3, 11, 27, 26]).as_bytes()).unwrap();
+    assert_eq!(flags_written(&drawing), [3, 3, 19, 18]);
 }
 
 #[test]

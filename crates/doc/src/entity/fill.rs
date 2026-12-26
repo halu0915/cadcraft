@@ -7,8 +7,8 @@ pub struct HatchLoop {
     pub vertices: Vec<PolyVertex>,
     #[serde(default)]
     pub outer: bool,
-    /// Original DXF group 92 bits. Writing keeps Textbox (8) and Outermost (16), derives
-    /// External (1) from `outer`, and sets Polyline (2). Derived (4) is written only with the
+    /// Original DXF group 92 bits. Writing keeps Outermost (16), derives External (1)
+    /// from `outer`, sets Polyline (2) and leaves Textbox (8) out. Derived (4) is written only with the
     /// hatch's pixel size (group 47); without one the bit is cleared (#3664, #3972).
     /// None uses the flags of a locally created loop.
     #[serde(default, skip_serializing_if = "Option::is_none")]
